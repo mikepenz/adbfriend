@@ -11,6 +11,9 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -57,10 +60,13 @@ jobs:
 
       - name: Build *.dxt
         if: startsWith(github.ref, 'refs/tags/')
+        env:
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          unzip adbfriend-cli/build/distributions/adbfriend-cli-shadow-${{ github.ref_name }}.zip
-          sed 's/{{VERSION}}/${{ github.ref_name }}/g' manifest.json > adbfriend-cli-shadow-${{ github.ref_name }}/manifest.json
-          npx @anthropic-ai/dxt pack adbfriend-cli-shadow-${{ github.ref_name }}
+          [[ "$REF_NAME" =~ ^[0-9A-Za-z._+-]+$ ]] || { echo "bad ref name"; exit 1; }
+          unzip "adbfriend-cli/build/distributions/adbfriend-cli-shadow-${REF_NAME}.zip"
+          sed "s/{{VERSION}}/${REF_NAME}/g" manifest.json > "adbfriend-cli-shadow-${REF_NAME}/manifest.json"
+          npx @anthropic-ai/dxt pack "adbfriend-cli-shadow-${REF_NAME}"
 
       - name: Release
         uses: mikepenz/action-gh-release@7a1a2d94070db8d22681770f42cdb85a9c38d6ac # v3.1.0
@@ -76,6 +82,10 @@ jobs:
 
       - name: Update Homebrew Tap
         if: startsWith(github.ref, 'refs/tags/')
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          TRIGGER_TOKEN: ${{ secrets.TRIGGER_TOKEN }}
         run: |
-          SHA256="$(sha256sum "adbfriend-cli/build/distributions/adbfriend-cli-shadow-${{ github.ref_name }}.zip" | cut -d " " -f 1)"
-          curl --retry 2 --connect-timeout 30 -X POST https://api.github.com/repos/mikepenz/homebrew-tap/dispatches -H 'Accept: applicatoin/vnd.github.everest-preview+json' -u ${{ secrets.TRIGGER_TOKEN }} --data '{"event_type": "update-tap", "client_payload": {"version":"${{ github.ref_name }}","sha":"'${SHA256}'"}}'
+          [[ "$REF_NAME" =~ ^[0-9A-Za-z._+-]+$ ]] || { echo "bad ref name"; exit 1; }
+          SHA256="$(sha256sum "adbfriend-cli/build/distributions/adbfriend-cli-shadow-${REF_NAME}.zip" | cut -d " " -f 1)"
+          curl --retry 2 --connect-timeout 30 -X POST https://api.github.com/repos/mikepenz/homebrew-tap/dispatches -H 'Accept: applicatoin/vnd.github.everest-preview+json' -u "$TRIGGER_TOKEN" --data '{"event_type": "update-tap", "client_payload": {"version":"'"${REF_NAME}"'","sha":"'${SHA256}'"}}'
