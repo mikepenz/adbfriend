@@ -39,6 +39,9 @@ jobs:
       - name: Update AboutLibs
         run: ./gradlew adbfriend-cli:exportLibraryDefinitions -PaboutLibraries.exportPath=src/main/composeResources/files/
 
+      - name: Run tests
+        run: ./gradlew adbfriend-cli:test
+
       - name: Build CLI tool
         run: ./gradlew adbfriend-cli:shadowDistZip
 
