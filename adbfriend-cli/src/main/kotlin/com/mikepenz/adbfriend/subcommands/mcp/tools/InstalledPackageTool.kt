@@ -2,6 +2,7 @@ package com.mikepenz.adbfriend.subcommands.mcp.tools
 
 import com.malinskiy.adam.AndroidDebugBridgeClient
 import com.malinskiy.adam.request.shell.v2.ShellCommandRequest
+import com.mikepenz.adbfriend.extensions.shellQuote
 import com.mikepenz.adbfriend.subcommands.mcp.utils.applyDefaultOutputSchema
 import com.mikepenz.adbfriend.subcommands.mcp.utils.asStructuredResponse
 import com.mikepenz.adbfriend.subcommands.mcp.utils.createTool
@@ -22,7 +23,7 @@ fun createInstalledPackageTools(adb: AndroidDebugBridgeClient) = buildList {
     ) { adb, serial, packageNames ->
         packageNames.associateWith { p ->
             adb.execute(
-                request = ShellCommandRequest("pm clear $p"), serial = serial
+                request = ShellCommandRequest("pm clear ${p.shellQuote()}"), serial = serial
             ).errorOutput.trim().takeIf { it.isNotBlank() }?.let {
                 false
             } ?: true
@@ -39,7 +40,7 @@ fun createInstalledPackageTools(adb: AndroidDebugBridgeClient) = buildList {
     ) { adb, serial, packageNames ->
         packageNames.associateWith { p ->
             adb.execute(
-                request = ShellCommandRequest("settings put global policy_control immersive.full=$p"), serial = serial
+                request = ShellCommandRequest("settings put global policy_control immersive.full=${p.shellQuote()}"), serial = serial
             ).errorOutput.trim().takeIf { it.isNotBlank() }?.let {
                 false
             } ?: true
@@ -56,7 +57,7 @@ fun createInstalledPackageTools(adb: AndroidDebugBridgeClient) = buildList {
     ) { adb, serial, packageNames ->
         packageNames.associateWith { p ->
             adb.execute(
-                request = ShellCommandRequest("am force-stop $p"), serial = serial
+                request = ShellCommandRequest("am force-stop ${p.shellQuote()}"), serial = serial
             ).errorOutput.trim().takeIf { it.isNotBlank() }?.let {
                 false
             } ?: true
@@ -88,7 +89,7 @@ fun createInstalledPackageTools(adb: AndroidDebugBridgeClient) = buildList {
                         if (keepData) {
                             append("-k ")
                         }
-                        append(p)
+                        append(p.shellQuote())
                     }.toString()
                 ), serial = serial
             ).errorOutput.trim().takeIf { it.isNotBlank() }?.let {

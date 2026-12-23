@@ -9,7 +9,6 @@ import io.modelcontextprotocol.kotlin.sdk.server.RegisteredTool
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import java.io.File
 import javax.imageio.ImageIO
 
 fun createCaptureScreenshotTool(adb: AndroidDebugBridgeClient, hostAllowedPaths: List<String>? = null): RegisteredTool = createTool(
@@ -44,10 +43,10 @@ fun createCaptureScreenshotTool(adb: AndroidDebugBridgeClient, hostAllowedPaths:
     val outputPath = inputOutputPath
 
     // Use provided host allowed paths or default if not provided
-    verifyHostPathAllowed(outputPath, hostAllowedPaths ?: getDefaultHostAllowedPaths())
+    val outputFile = verifyHostPathAllowed(outputPath, hostAllowedPaths ?: getDefaultHostAllowedPaths())
 
     // Ensure the directory exists
-    val directory = File(outputPath).parentFile
+    val directory = outputFile.parentFile
     if (directory != null && !directory.exists()) {
         directory.mkdirs()
     }
@@ -59,7 +58,6 @@ fun createCaptureScreenshotTool(adb: AndroidDebugBridgeClient, hostAllowedPaths:
         serial = serial
     ).toBufferedImage()
 
-    val outputFile = File(outputPath)
     if (!ImageIO.write(image, "png", outputFile)) {
         throw ToolException("Failed to capture screenshot: $outputPath")
     }

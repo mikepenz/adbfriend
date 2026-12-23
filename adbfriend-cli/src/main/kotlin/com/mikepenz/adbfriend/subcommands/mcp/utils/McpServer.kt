@@ -16,7 +16,8 @@ suspend fun setupServer(sseOptions: SseOptions?, builtTools: List<RegisteredTool
     val server = configureServer(builtTools)
     if (sseOptions?.sse == true) {
         if (enableLog) echo("Starting Streamable HTTP MCP server on port ${sseOptions.port}")
-        embeddedServer(Netty, host = "0.0.0.0", port = sseOptions.port) {
+        // Loopback only: the server has no authentication and its tools control the connected devices.
+        embeddedServer(Netty, host = "127.0.0.1", port = sseOptions.port) {
             mcpStreamableHttp {
                 server
             }

@@ -30,6 +30,10 @@ kotlin {
     }
 }
 
+dependencies {
+    testImplementation(kotlin("test"))
+}
+
 application {
     applicationName = "adbfriend-cli"
     mainClass = "com.mikepenz.adbfriend.MainKt"
@@ -60,6 +64,8 @@ tasks.named("shadowJar", ShadowJar::class.java) {
     minimize {
         exclude(dependency("com.github.ajalt.mordant:.*:.*"))
         exclude(dependency("org.slf4j:.*:.*"))
+        // loaded via ServiceLoader, minimize would strip it and `--sse` fails at startup
+        exclude(dependency("io.ktor:ktor-serialization-kotlinx-json.*:.*"))
     }
     manifest {
         attributes("Enable-Native-Access" to "ALL-UNNAMED")

@@ -3,7 +3,9 @@ package com.mikepenz.adbfriend.subcommands.mcp.tools
 import com.malinskiy.adam.AndroidDebugBridgeClient
 import com.malinskiy.adam.request.Feature
 import com.malinskiy.adam.request.pkg.InstallRemotePackageRequest
+import com.malinskiy.adam.request.shell.v2.ShellCommandRequest
 import com.malinskiy.adam.request.sync.v2.PushFileRequest
+import com.mikepenz.adbfriend.extensions.shellQuote
 import com.mikepenz.adbfriend.subcommands.mcp.exception.ToolException
 import com.mikepenz.adbfriend.subcommands.mcp.utils.*
 import io.modelcontextprotocol.kotlin.sdk.server.RegisteredTool
@@ -12,7 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import java.io.File
+import java.util.UUID
 
 /**
  * Creates a tool for installing an APK on an Android device.
@@ -54,20 +56,25 @@ fun createInstallApkTool(
     val apkPath = inputApkPath
 
     // Use provided host allowed paths or default if not provided
-    verifyHostPathAllowed(apkPath, hostAllowedPaths ?: getDefaultHostAllowedPaths())
+    val apkFile = verifyHostPathAllowed(apkPath, hostAllowedPaths ?: getDefaultHostAllowedPaths())
 
     // Check if the APK file exists
-    val apkFile = File(apkPath)
     if (!apkFile.exists() || !apkFile.isFile) {
         throw ToolException("APK file not found: $apkPath")
     }
+    if (!apkFile.extension.equals("apk", ignoreCase = true)) {
+        throw ToolException("Not an APK file: $apkPath")
+    }
+
+    // adam puts this path into `pm install` unquoted, so the host file name must not be part of it
+    val remotePath = "/data/local/tmp/adbfriend-${UUID.randomUUID()}.apk"
 
     try {
         // Push the APK file to the device
         val channel = adb.execute(
             request = PushFileRequest(
                 local = apkFile,
-                remotePath = "/data/local/tmp/${apkFile.name}",
+                remotePath = remotePath,
                 supportedFeatures = listOf(Feature.LS_V2, Feature.STAT_V2, Feature.SENDRECV_V2)
             ),
             scope = CoroutineScope(Dispatchers.IO),
@@ -80,7 +87,7 @@ fun createInstallApkTool(
 
         val installResponse = adb.execute(
             request = InstallRemotePackageRequest(
-                "/data/local/tmp/${apkFile.name}",
+                remotePath,
                 true,
             ),
             serial = serial
@@ -97,5 +104,7 @@ fun createInstallApkTool(
         }.asStructuredResponse()
     } catch (e: Exception) {
         "Failed to install APK: ${e.message}".asStructuredResponse()
+    } finally {
+        runCatching { adb.execute(request = ShellCommandRequest("rm -f ${remotePath.shellQuote()}"), serial = serial) }
     }
 }
