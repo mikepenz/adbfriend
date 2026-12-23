@@ -28,7 +28,7 @@ class Uninstall : AdbPackagesCommand("uninstall") {
         }
 
         var success = true
-        packages.onEach { p ->
+        packages.forEach { p ->
             val cmd = StringBuilder().apply {
                 append("pm uninstall ")
                 if (keepData) {

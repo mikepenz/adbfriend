@@ -97,7 +97,7 @@ fun createGetInstalledPackagesTool(adb: AndroidDebugBridgeClient): RegisteredToo
     buildJsonObject {
         put("success", JsonPrimitive(true))
         put("packages", buildJsonArray {
-            filtered.onEach { pack ->
+            filtered.forEach { pack ->
                 add(buildJsonObject {
                     put("packageName", JsonPrimitive(pack.packageName))
                     put("version", JsonPrimitive(pack.versionName))

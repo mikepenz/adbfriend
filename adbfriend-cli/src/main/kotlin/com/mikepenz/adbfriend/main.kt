@@ -31,7 +31,7 @@ class AdbFriend : CliktCommand(name = "adbfriend") {
             echo()
             echo("\uD83D\uDCDA Used libraries:")
             echo()
-            libraries.libraries.onEach {
+            libraries.libraries.forEach {
                 echo("  ${it.name} [${it.artifactVersion}] - ${it.licenses.joinToString { lic -> lic.name }}")
             }
 

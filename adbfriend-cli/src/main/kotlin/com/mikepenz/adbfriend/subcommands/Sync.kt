@@ -99,7 +99,7 @@ class Sync : AdbCommand() {
         // val directChild = prefix + PARENT + DIRECT
         val indirectChild = prefix.replace(DIRECT, INDIRECT) + PARENT + DIRECT
 
-        localFiles.onEach { (localName, localFile) ->
+        localFiles.forEach { (localName, localFile) ->
             val fullRemotePath = remote join localName
             val result = if (localFile.isDirectory) {
                 device.compare(localFile.name, fullRemotePath, localFile.mapped(), level + 1, indirectChild)
@@ -127,7 +127,7 @@ class Sync : AdbCommand() {
             }
             allSuccessful = allSuccessful && result
         }
-        remoteFiles.onEach { (name, _) ->
+        remoteFiles.forEach { (name, _) ->
             val fullRemotePath = remote join name
             if (!excludes.contains(name) && !localFiles.containsKey(name)) {
                 // file remote, but not local, remove...

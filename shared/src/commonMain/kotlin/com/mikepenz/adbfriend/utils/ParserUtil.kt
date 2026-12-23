@@ -70,7 +70,7 @@ fun packageParser(packageString: String, debug: Boolean = false, log: (String) -
             continue
         }
     }
-    if (debug) collectedPackages.onEach { log("  ${it.packageName} - ${it.versionName}") }
+    if (debug) collectedPackages.forEach { log("  ${it.packageName} - ${it.versionName}") }
     return collectedPackages
 }
 

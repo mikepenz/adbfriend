@@ -113,7 +113,7 @@ private fun MutableList<RegisteredTool>.addInstalledPackageTool(
             description = description,
             inputSchema = ToolSchema(
                 properties = buildJsonObject {
-                    extraProperties.onEach { put(it.key, it.value) }
+                    extraProperties.forEach { put(it.key, it.value) }
                     put("serial", buildJsonObject {
                         put("type", JsonPrimitive("string"))
                         put("description", JsonPrimitive("The Android device serial string to filter the output list"))
@@ -177,7 +177,7 @@ private fun MutableList<RegisteredTool>.addInstalledPackageTool(
                 buildJsonObject {
                     put("success", JsonPrimitive(true))
                     put("results", buildJsonArray {
-                        results.onEach { (packageName, result) ->
+                        results.forEach { (packageName, result) ->
                             add(buildJsonObject {
                                 put("packageName", JsonPrimitive(packageName))
                                 put("successful", JsonPrimitive(result))

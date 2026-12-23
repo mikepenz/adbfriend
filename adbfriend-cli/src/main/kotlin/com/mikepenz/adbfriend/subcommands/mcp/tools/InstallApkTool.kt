@@ -105,6 +105,6 @@ fun createInstallApkTool(
     } catch (e: Exception) {
         "Failed to install APK: ${e.message}".asStructuredResponse()
     } finally {
-        runCatching { adb.execute(request = ShellCommandRequest("rm -f ${remotePath.shellQuote()}"), serial = serial) }
+        val _ = runCatching { adb.execute(request = ShellCommandRequest("rm -f ${remotePath.shellQuote()}"), serial = serial) }
     }
 }

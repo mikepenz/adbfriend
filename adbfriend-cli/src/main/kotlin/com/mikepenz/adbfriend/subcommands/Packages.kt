@@ -32,7 +32,7 @@ class Packages : AdbPackagesCommand("packages") {
     override suspend fun runForPackages(device: Device, packages: List<Package>) {
         if (immersiveFull) {
             var success = true
-            packages.onEach { p ->
+            packages.forEach { p ->
                 adb.execute(
                     request = ShellCommandRequest("settings put global policy_control immersive.full=${p.packageName.shellQuote()}"), serial = device.serial
                 ).errorOutput.trim().takeIf { it.isNotBlank() }?.let {
@@ -46,7 +46,7 @@ class Packages : AdbPackagesCommand("packages") {
 
         if (clear) {
             var success = true
-            packages.onEach { p ->
+            packages.forEach { p ->
                 adb.execute(
                     request = ShellCommandRequest("pm clear ${p.packageName.shellQuote()}"), serial = device.serial
                 ).errorOutput.trim().takeIf { it.isNotBlank() }?.let {
@@ -60,7 +60,7 @@ class Packages : AdbPackagesCommand("packages") {
 
         if (forceStop) {
             var success = true
-            packages.onEach { p ->
+            packages.forEach { p ->
                 adb.execute(
                     request = ShellCommandRequest("am force-stop ${p.packageName.shellQuote()}"), serial = device.serial
                 ).errorOutput.trim().takeIf { it.isNotBlank() }?.let {
