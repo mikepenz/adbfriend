@@ -898,10 +898,14 @@ private fun createCopyFileToHostTool(
                                 serial = serial
                             )
 
-                            @Suppress("ControlFlowWithEmptyBody")
+                            var hasData = false
                             for (percentageDouble in pullChannel) {
-                                // wait until the file is fully pulled
+                                // wait until the file is fully pulled. An empty chunk reports NaN, which isn't > 0
+                                hasData = hasData || percentageDouble > 0
                             }
+                            // adam only opens the local file once data arrives, so an empty device file would
+                            // leave it missing, or with its old content. A failed pull throws before this.
+                            if (!hasData) outputFile.writeBytes(ByteArray(0))
                         }
 
                         add(buildJsonObject {
