@@ -13,13 +13,15 @@
   "documentation": "https://github.com/mikepenz/adbfriend/",
   "server": {
     "type": "binary",
-    "entry_point": "bin/adbfriend",
+    "entry_point": "bin/adbfriend-cli",
     "mcp_config": {
-      "command": "${__dirname}/bin/adbfriend",
-      "args": [ "mcp", "server" ],
+      "command": "${__dirname}/bin/adbfriend-cli",
+      "args": [
+        "mcp", "server",
+        "--allowed-paths", "${user_config.allowed_paths}",
+        "--host-allowed-paths", "${user_config.host_allowed_paths}"
+      ],
       "env": {
-        "adbfriend-allowed-paths": "${user_config.allowed_paths}",
-        "adbfriend-host-allowed-paths-paths": "${user_config.host_allowed_paths}",
         "ANDROID_HOME": "${user_config.android_home}"
       }
     }

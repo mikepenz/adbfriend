@@ -13,6 +13,26 @@ import com.mikepenz.adbfriend.subcommands.mcp.tools.buildTools
 import com.mikepenz.adbfriend.subcommands.mcp.tools.getDefaultHostAllowedPaths
 import com.mikepenz.adbfriend.subcommands.mcp.utils.setupServer
 
+private val PATH_LIST_OPTIONS = setOf("--allowed-paths", "--host-allowed-paths")
+
+/**
+ * Turns `--allowed-paths /a /b` into `--allowed-paths=/a --allowed-paths=/b`. clikt takes a value starting with `/`
+ * for an option name, and the desktop extension can only pass a list as several values after one option.
+ */
+internal fun expandPathLists(args: List<String>): List<String> = buildList {
+    var option: String? = null
+    args.forEachIndexed { index, arg ->
+        if (arg in PATH_LIST_OPTIONS && args.getOrNull(index + 1)?.startsWith("-") == false) {
+            option = arg
+        } else if (option != null && !arg.startsWith("-")) {
+            add("$option=$arg")
+        } else {
+            option = null
+            add(arg) // an option without a value stays, so clikt reports it
+        }
+    }
+}
+
 class SseOptions : OptionGroup() {
     val sse by option().boolean().required()
     val port by option().int().default(3001)
@@ -21,12 +41,12 @@ class SseOptions : OptionGroup() {
 class Server : AdbCommand() {
     val sseOptions by SseOptions().cooccurring()
     val tools by option().flag()
-    val allowedPaths: List<String> by option(help = "List of allowed paths for file system operations on the Android device", envvar = "adbfriend-allowed-paths").varargValues()
-        .default(DEFAULT_ALLOWED_PATHS)
+    val allowedPaths: List<String> by option(help = "List of allowed paths for file system operations on the Android device", envvar = "adbfriend-allowed-paths")
+        .multiple(default = DEFAULT_ALLOWED_PATHS)
     val hostAllowedPaths: List<String> by option(
         help = "List of allowed paths for file system operations on the host system",
         envvar = "adbfriend-host-allowed-paths"
-    ).varargValues().default(getDefaultHostAllowedPaths())
+    ).multiple(default = getDefaultHostAllowedPaths())
 
     override val requireAdbServer = false
     override val failOnNoDevice = false
@@ -39,7 +59,9 @@ class Server : AdbCommand() {
     """.trimIndent()
 
     override suspend fun runWithAdb(devices: List<Device>) {
-        val builtTools = buildTools(adb, devices, allowedPaths, hostAllowedPaths)
+        // the desktop extension passes the `${HOME}` of its default host path on as is
+        val hostPaths = hostAllowedPaths.map { it.replace("\${HOME}", System.getProperty("user.home")) }
+        val builtTools = buildTools(adb, devices, allowedPaths, hostPaths)
 
         if (tools) {
             echo()
