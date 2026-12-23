@@ -44,8 +44,10 @@ internal fun verifyHostPathAllowed(path: String, allowedHostPaths: List<String>)
     val allowed = allowedHostPaths.any { allowedPath ->
         allowedPath.isNotBlank() && resolved.toPath().startsWith(File(allowedPath).canonicalFile.toPath())
     }
-    // A link with a missing target stays unresolved above, but writing to it would still follow it.
-    if (!allowed || Files.isSymbolicLink(resolved.toPath())) {
+    // Canonicalisation can leave a link unresolved (missing target, or `..` after a missing folder), and file access
+    // would still follow it. A fully resolved path has no link in it, so reject any that does.
+    val hasLink = generateSequence(resolved) { it.parentFile }.any { Files.isSymbolicLink(it.toPath()) }
+    if (!allowed || hasLink) {
         throw ToolException("Access to path '$path' on host system is not allowed for security reasons. Allowed paths: ${allowedHostPaths.joinToString()}")
     }
     return resolved

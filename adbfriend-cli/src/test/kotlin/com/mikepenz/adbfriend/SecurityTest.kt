@@ -88,6 +88,10 @@ class HostPathTest {
         assertRejected("$root/dir/x")
         assertRejected("$root/file")
         assertRejected("$root/dangling")
+        // canonicalisation collapses `..` after a missing folder and leaves the link behind it unresolved
+        assertRejected("$root/missing/../dir/x")
+        assertRejected("$root/missing/../dir/existing")
+        assertRejected("$root/missing/../file")
     }
 
     @Test

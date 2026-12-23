@@ -14,8 +14,17 @@ class ArgumentsTest {
     }
 
     @Test
-    fun leavesAnOptionWithoutValueAndOtherArgumentsAlone() {
-        val args = listOf("sync", "--local-path", "/a", "mcp", "server", "--allowed-paths", "--tools")
+    fun anOptionWithoutValueAllowsNothing() {
+        assertEquals(
+            listOf("--allowed-paths=", "--host-allowed-paths=/h", "--tools"),
+            expandPathLists(listOf("--allowed-paths", "--host-allowed-paths", "/h", "--tools")),
+        )
+        assertEquals(listOf("--host-allowed-paths="), expandPathLists(listOf("--host-allowed-paths")))
+    }
+
+    @Test
+    fun leavesOtherArgumentsAlone() {
+        val args = listOf("sync", "--local-path", "/a", "--remote-path", "/b")
         assertEquals(args, expandPathLists(args))
     }
 }

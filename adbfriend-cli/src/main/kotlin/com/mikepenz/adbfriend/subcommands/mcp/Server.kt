@@ -18,17 +18,19 @@ private val PATH_LIST_OPTIONS = setOf("--allowed-paths", "--host-allowed-paths")
 /**
  * Turns `--allowed-paths /a /b` into `--allowed-paths=/a --allowed-paths=/b`. clikt takes a value starting with `/`
  * for an option name, and the desktop extension can only pass a list as several values after one option.
+ * An option without any value allows nothing, instead of taking the next option as its value.
  */
 internal fun expandPathLists(args: List<String>): List<String> = buildList {
     var option: String? = null
     args.forEachIndexed { index, arg ->
-        if (arg in PATH_LIST_OPTIONS && args.getOrNull(index + 1)?.startsWith("-") == false) {
+        if (arg in PATH_LIST_OPTIONS) {
             option = arg
+            if (args.getOrNull(index + 1)?.startsWith("-") != false) add("$arg=")
         } else if (option != null && !arg.startsWith("-")) {
             add("$option=$arg")
         } else {
             option = null
-            add(arg) // an option without a value stays, so clikt reports it
+            add(arg)
         }
     }
 }
