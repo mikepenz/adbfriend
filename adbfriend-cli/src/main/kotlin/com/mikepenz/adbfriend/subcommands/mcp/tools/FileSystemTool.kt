@@ -6,7 +6,6 @@ import com.malinskiy.adam.AndroidDebugBridgeClient
 import com.malinskiy.adam.request.Feature
 import com.malinskiy.adam.request.shell.v2.ShellCommandRequest
 import com.malinskiy.adam.request.sync.v2.PullFileRequest
-import com.malinskiy.adam.request.sync.v2.PushFileRequest
 import com.mikepenz.adbfriend.extensions.shellQuote
 import com.mikepenz.adbfriend.subcommands.mcp.exception.ToolException
 import com.mikepenz.adbfriend.subcommands.mcp.utils.*
@@ -225,27 +224,15 @@ private fun createWriteFileTool(
     try {
         // Create a temporary file with the content
         val tempFile = withContext(Dispatchers.IO) {
-            val tempFile = Files.createTempFile("adbfriend", ".tmp").toFile()
-            tempFile.writeText(content)
-            tempFile
+            Files.createTempFile("adbfriend", ".tmp").toFile()
         }
 
-        // Push the file to the device
-        withContext(Dispatchers.IO) {
-            val channel = adb.execute(
-                PushFileRequest(
-                    local = tempFile,
-                    remotePath = path,
-                    listOf(Feature.LS_V2, Feature.STAT_V2, Feature.SENDRECV_V2),
-                    mode = "0644"
-                ),
-                scope = CoroutineScope(Dispatchers.IO),
-                serial = serial
-            )
-        }
-
-        // Delete the temporary file
-        withContext(Dispatchers.IO) {
+        try {
+            withContext(Dispatchers.IO) {
+                tempFile.writeText(content)
+                adb.pushFile(serial, tempFile, path)
+            }
+        } finally {
             tempFile.delete()
         }
 

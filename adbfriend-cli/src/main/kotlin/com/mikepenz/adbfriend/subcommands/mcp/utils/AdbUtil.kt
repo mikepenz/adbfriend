@@ -4,8 +4,31 @@ import com.malinskiy.adam.AndroidDebugBridgeClient
 import com.malinskiy.adam.request.Feature
 import com.malinskiy.adam.request.shell.v2.ShellCommandRequest
 import com.malinskiy.adam.request.sync.v2.ListFileRequest
+import com.malinskiy.adam.request.sync.v2.PushFileRequest
 import com.mikepenz.adbfriend.extensions.shellQuote
 import com.mikepenz.adbfriend.subcommands.mcp.exception.ToolException
+import com.mikepenz.adbfriend.utils.withResettableTimeoutOrNull
+import java.io.File
+
+private const val PUSH_IDLE_TIMEOUT_MS = 10_000L
+
+/**
+ * Pushes [local] to the device, and returns once the device has confirmed the file.
+ *
+ * The transfer only advances while its progress is read. adam doesn't understand the reply to a failed push
+ * and never finishes it, so give up once there is no more progress.
+ */
+internal suspend fun AndroidDebugBridgeClient.pushFile(serial: String, local: File, remotePath: String) {
+    withResettableTimeoutOrNull(PUSH_IDLE_TIMEOUT_MS) {
+        val progress = execute(
+            PushFileRequest(local, remotePath, listOf(Feature.LS_V2, Feature.STAT_V2, Feature.SENDRECV_V2), mode = "0644"),
+            scope = this,
+            serial = serial
+        )
+        @Suppress("unused")
+        for (percentage in progress) reset()
+    } ?: throw ToolException("The device did not confirm the file transfer to '$remotePath'.")
+}
 
 
 /**

@@ -1,17 +1,13 @@
 package com.mikepenz.adbfriend.subcommands.mcp.tools
 
 import com.malinskiy.adam.AndroidDebugBridgeClient
-import com.malinskiy.adam.request.Feature
 import com.malinskiy.adam.request.pkg.InstallRemotePackageRequest
 import com.malinskiy.adam.request.shell.v2.ShellCommandRequest
-import com.malinskiy.adam.request.sync.v2.PushFileRequest
 import com.mikepenz.adbfriend.extensions.shellQuote
 import com.mikepenz.adbfriend.subcommands.mcp.exception.ToolException
 import com.mikepenz.adbfriend.subcommands.mcp.utils.*
 import io.modelcontextprotocol.kotlin.sdk.server.RegisteredTool
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import java.util.UUID
@@ -71,19 +67,7 @@ fun createInstallApkTool(
 
     try {
         // Push the APK file to the device
-        val channel = adb.execute(
-            request = PushFileRequest(
-                local = apkFile,
-                remotePath = remotePath,
-                supportedFeatures = listOf(Feature.LS_V2, Feature.STAT_V2, Feature.SENDRECV_V2)
-            ),
-            scope = CoroutineScope(Dispatchers.IO),
-            serial = serial
-        )
-
-        for (installProgress in channel) {
-            // wait until the file is fully pulled
-        }
+        adb.pushFile(serial, apkFile, remotePath)
 
         val installResponse = adb.execute(
             request = InstallRemotePackageRequest(
