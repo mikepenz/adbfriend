@@ -1,4 +1,5 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 
 plugins {
     id("com.mikepenz.convention.kotlin")
@@ -39,6 +40,19 @@ application {
     mainClass = "com.mikepenz.adbfriend.MainKt"
     version = property("VERSION_NAME").toString()
     applicationDefaultJvmArgs = listOf("--enable-native-access=ALL-UNNAMED")
+}
+
+// Compose ships an empty `runtime-desktop` jar with the same file name as the androidx one it points to,
+// which `distZip` and `distTar` can't both put into `lib/`
+val composeRuntimeStub = configurations.named("runtimeClasspath").map { classpath ->
+    classpath.incoming.artifactView {
+        componentFilter { it is ModuleComponentIdentifier && it.group == "org.jetbrains.compose.runtime" && it.module == "runtime-desktop" }
+    }.files.files
+}
+distributions.main {
+    contents {
+        exclude { it.file in composeRuntimeStub.get() }
+    }
 }
 
 // Covers `./gradlew run` as well as ad-hoc JavaExec tasks IDEs generate for "Run main()",
