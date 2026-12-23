@@ -58,12 +58,13 @@ class Server : AdbCommand() {
         Starts up a MCP server. The server provides tools for interacting with Android devices via ADB.
         File system operations on the Android device are restricted to the provided paths. (By default only `/sdcard/Download/`)
         File system operations on the host system are restricted to the provided host paths. (By default only `~/adbfriend/`)
+        With `adbfriend --serials`, the tools only act on those devices.
     """.trimIndent()
 
     override suspend fun runWithAdb(devices: List<Device>) {
         // the desktop extension passes the `${HOME}` of its default host path on as is
         val hostPaths = hostAllowedPaths.map { it.replace("\${HOME}", System.getProperty("user.home")) }
-        val builtTools = buildTools(adb, devices, allowedPaths, hostPaths)
+        val builtTools = buildTools(adb, devices, allowedPaths, hostPaths, config.serials)
 
         if (tools) {
             echo()
