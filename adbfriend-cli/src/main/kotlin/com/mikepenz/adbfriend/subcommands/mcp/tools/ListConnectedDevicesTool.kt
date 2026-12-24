@@ -80,7 +80,7 @@ fun createConnectedDevicesTool(adb: AndroidDebugBridgeClient, devices: List<Devi
     buildJsonObject {
         put("success", JsonPrimitive(true))
         put("devices", buildJsonArray {
-            devices.onEach { device ->
+            devices.forEach { device ->
                 if (serial.isNullOrBlank() || serial.equals(device.serial, true)) {
                     val model = adb.fetchModel(device) {}
 

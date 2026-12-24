@@ -1,4 +1,5 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 
 plugins {
     id("com.mikepenz.convention.kotlin")
@@ -30,11 +31,28 @@ kotlin {
     }
 }
 
+dependencies {
+    testImplementation(kotlin("test"))
+}
+
 application {
     applicationName = "adbfriend-cli"
     mainClass = "com.mikepenz.adbfriend.MainKt"
     version = property("VERSION_NAME").toString()
     applicationDefaultJvmArgs = listOf("--enable-native-access=ALL-UNNAMED")
+}
+
+// Compose ships an empty `runtime-desktop` jar with the same file name as the androidx one it points to,
+// which `distZip` and `distTar` can't both put into `lib/`
+val composeRuntimeStub = configurations.named("runtimeClasspath").map { classpath ->
+    classpath.incoming.artifactView {
+        componentFilter { it is ModuleComponentIdentifier && it.group == "org.jetbrains.compose.runtime" && it.module == "runtime-desktop" }
+    }.files.files
+}
+distributions.main {
+    contents {
+        exclude { it.file in composeRuntimeStub.get() }
+    }
 }
 
 // Covers `./gradlew run` as well as ad-hoc JavaExec tasks IDEs generate for "Run main()",
@@ -60,6 +78,8 @@ tasks.named("shadowJar", ShadowJar::class.java) {
     minimize {
         exclude(dependency("com.github.ajalt.mordant:.*:.*"))
         exclude(dependency("org.slf4j:.*:.*"))
+        // loaded via ServiceLoader, minimize would strip it and `--sse` fails at startup
+        exclude(dependency("io.ktor:ktor-serialization-kotlinx-json.*:.*"))
     }
     manifest {
         attributes("Enable-Native-Access" to "ALL-UNNAMED")

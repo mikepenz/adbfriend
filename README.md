@@ -88,7 +88,9 @@ Then launch the website (with the url as provided in the terminal).
 Launch the `mcp server` using IntelliJ or the actual command.
 
 ```bash
-# Default port is `3001`
+# Default port is `3001`, endpoint `http://127.0.0.1:3001/mcp`
+# The server only accepts connections from this machine, but has no authentication: any program running on it,
+# including apps in an Android emulator (via `10.0.2.2`), can call the tools. Stop it when you don't need it.
 adbfriend mcp server --sse true
 ```
 

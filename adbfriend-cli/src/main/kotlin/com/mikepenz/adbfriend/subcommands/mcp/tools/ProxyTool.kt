@@ -2,6 +2,7 @@ package com.mikepenz.adbfriend.subcommands.mcp.tools
 
 import com.malinskiy.adam.AndroidDebugBridgeClient
 import com.malinskiy.adam.request.shell.v2.ShellCommandRequest
+import com.mikepenz.adbfriend.extensions.shellQuote
 import com.mikepenz.adbfriend.subcommands.mcp.utils.applyDefaultOutputSchema
 import com.mikepenz.adbfriend.subcommands.mcp.utils.asStructuredResponse
 import com.mikepenz.adbfriend.subcommands.mcp.utils.createTool
@@ -113,7 +114,7 @@ fun createProxyTool(adb: AndroidDebugBridgeClient): RegisteredTool = createTool(
 
         // Execute the proxy configuration command
         val response = adb.execute(
-            request = ShellCommandRequest("settings put global http_proxy $proxyValue"),
+            request = ShellCommandRequest("settings put global http_proxy ${proxyValue.shellQuote()}"),
             serial = serial
         )
 

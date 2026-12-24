@@ -31,7 +31,7 @@ abstract class AdbPackagesCommand(private val action: String) : AdbCommand() {
                 }
 
                 echo("  ℹ\uFE0F Found ${filtered.size} apps matching the filter:")
-                filtered.onEach {
+                filtered.forEach {
                     echo("     ${it.packageName} (${it.versionName})")
                 }
 

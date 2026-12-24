@@ -6,8 +6,7 @@ import com.malinskiy.adam.AndroidDebugBridgeClient
 import com.malinskiy.adam.request.Feature
 import com.malinskiy.adam.request.shell.v2.ShellCommandRequest
 import com.malinskiy.adam.request.sync.v2.PullFileRequest
-import com.malinskiy.adam.request.sync.v2.PushFileRequest
-import com.mikepenz.adbfriend.extensions.escapeForSync
+import com.mikepenz.adbfriend.extensions.shellQuote
 import com.mikepenz.adbfriend.subcommands.mcp.exception.ToolException
 import com.mikepenz.adbfriend.subcommands.mcp.utils.*
 import io.modelcontextprotocol.kotlin.sdk.server.RegisteredTool
@@ -17,7 +16,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.*
-import java.io.File
 import java.nio.file.Files
 
 /**
@@ -164,7 +162,7 @@ private fun createReadFileTool(
     try {
         // Use cat command to read file contents
         val response = adb.execute(
-            request = ShellCommandRequest("cat \"${path.escapeForSync()}\""),
+            request = ShellCommandRequest("cat ${path.shellQuote()}"),
             serial = serial
         )
 
@@ -226,27 +224,15 @@ private fun createWriteFileTool(
     try {
         // Create a temporary file with the content
         val tempFile = withContext(Dispatchers.IO) {
-            val tempFile = Files.createTempFile("adbfriend", ".tmp").toFile()
-            tempFile.writeText(content)
-            tempFile
+            Files.createTempFile("adbfriend", ".tmp").toFile()
         }
 
-        // Push the file to the device
-        withContext(Dispatchers.IO) {
-            val channel = adb.execute(
-                PushFileRequest(
-                    local = tempFile,
-                    remotePath = path.escapeForSync(),
-                    listOf(Feature.LS_V2, Feature.STAT_V2, Feature.SENDRECV_V2),
-                    mode = "0644"
-                ),
-                scope = CoroutineScope(Dispatchers.IO),
-                serial = serial
-            )
-        }
-
-        // Delete the temporary file
-        withContext(Dispatchers.IO) {
+        try {
+            withContext(Dispatchers.IO) {
+                tempFile.writeText(content)
+                adb.pushFile(serial, tempFile, path)
+            }
+        } finally {
             tempFile.delete()
         }
 
@@ -300,7 +286,7 @@ private fun createCreateDirectoryTool(
     try {
         // Use mkdir command to create directory
         val response = adb.execute(
-            request = ShellCommandRequest("mkdir -p \"${path.escapeForSync()}\""),
+            request = ShellCommandRequest("mkdir -p ${path.shellQuote()}"),
             serial = serial
         )
 
@@ -365,9 +351,9 @@ private fun createDeleteTool(
     try {
         // Use rm command to delete file or directory
         val command = if (recursive) {
-            "rm -rf \"${path.escapeForSync()}\""
+            "rm -rf ${path.shellQuote()}"
         } else {
-            "rm \"${path.escapeForSync()}\""
+            "rm ${path.shellQuote()}"
         }
 
         val response = adb.execute(
@@ -562,7 +548,7 @@ private fun createMoveFilesTool(
 
                         // Use mv command to move the file
                         val response = adb.execute(
-                            request = ShellCommandRequest("mv \"${sourcePath.escapeForSync()}\" \"${destinationPath.escapeForSync()}\""),
+                            request = ShellCommandRequest("mv ${sourcePath.shellQuote()} ${destinationPath.shellQuote()}"),
                             serial = serial
                         )
 
@@ -666,7 +652,7 @@ private fun createReadMultipleFilesTool(
                     try {
                         // Use cat command to read file contents
                         val response = adb.execute(
-                            request = ShellCommandRequest("cat \"${path.escapeForSync()}\""),
+                            request = ShellCommandRequest("cat ${path.shellQuote()}"),
                             serial = serial
                         )
 
@@ -778,13 +764,13 @@ private fun createSearchFilesTool(
             allowedPaths.flatMap { adb.findFilesOnDevice(serial, it, pattern, recursive) }
         } else {
             adb.findFilesOnDevice(serial, path, pattern, recursive)
-        }.filter { it.isNotBlank() }
+        }.filter { it.isNotBlank() && isPathAllowed(it, allowedPaths) } // a newline in a file name yields extra lines
 
         // Get details for each matching file
         val fileDetails = matchingFiles.mapNotNull { filePath ->
             try {
                 val fileResponse = adb.execute(
-                    request = ShellCommandRequest("ls -la \"${filePath.escapeForSync()}\""),
+                    request = ShellCommandRequest("ls -la ${filePath.shellQuote()}"),
                     serial = serial
                 )
 
@@ -892,20 +878,19 @@ private fun createCopyFileToHostTool(
                         // Verify device path is allowed
                         verifyPathAllowed(androidPath, allowedPaths)
                         // Use provided host allowed paths or default if not provided
-                        verifyHostPathAllowed(hostPath, hostAllowedPaths)
+                        val outputFile = verifyHostPathAllowed(hostPath, hostAllowedPaths)
 
                         // Ensure the output directory exists
-                        val directory = File(hostPath).parentFile
+                        val directory = outputFile.parentFile
                         if (directory != null && !directory.exists()) {
                             directory.mkdirs()
                         }
 
                         // Pull the file from the device to the host
-                        val outputFile = File(hostPath)
                         withContext(Dispatchers.IO) {
                             val pullChannel = adb.execute(
                                 request = PullFileRequest(
-                                    remotePath = androidPath.escapeForSync(),
+                                    remotePath = androidPath,
                                     local = outputFile,
                                     supportedFeatures = listOf(Feature.LS_V2, Feature.STAT_V2, Feature.SENDRECV_V2)
                                 ),
@@ -913,10 +898,14 @@ private fun createCopyFileToHostTool(
                                 serial = serial
                             )
 
-                            @Suppress("ControlFlowWithEmptyBody")
+                            var hasData = false
                             for (percentageDouble in pullChannel) {
-                                // wait until the file is fully pulled
+                                // wait until the file is fully pulled. An empty chunk reports NaN, which isn't > 0
+                                hasData = hasData || percentageDouble > 0
                             }
+                            // adam only opens the local file once data arrives, so an empty device file would
+                            // leave it missing, or with its old content. A failed pull throws before this.
+                            if (!hasData) outputFile.writeBytes(ByteArray(0))
                         }
 
                         add(buildJsonObject {

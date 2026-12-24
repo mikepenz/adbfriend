@@ -4,8 +4,11 @@ import com.malinskiy.adam.AndroidDebugBridgeClient
 import com.malinskiy.adam.request.device.Device
 import com.malinskiy.adam.request.shell.v2.ShellCommandRequest
 
-fun String.escapeForSync() = replace("$", "\$")
-fun String.escapeForMD5() = replace("\$", "\\$")
+/**
+ * Quotes a value so the device shell reads it as one literal word. Use it for every value placed into a shell command.
+ * Sync requests (push, pull, list) don't go through a shell, so their paths must not be quoted.
+ */
+fun String.shellQuote() = "'" + replace("'", "'\\''") + "'"
 
 /**
  * Fetches the model from the device

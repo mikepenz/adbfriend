@@ -19,6 +19,7 @@ dependencyResolutionManagement {
     versionCatalogs {
         create("baseLibs") {
             from("com.mikepenz:version-catalog:0.25.1")
+            version("dokka", "2.3.1") // newer than the shared catalog, drop once it catches up
         }
     }
 }

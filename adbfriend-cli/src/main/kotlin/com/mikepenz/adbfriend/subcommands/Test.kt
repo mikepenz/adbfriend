@@ -55,11 +55,11 @@ class Test : AdbCommand() {
             }
 
             var completeSuccess = true
-            devices.onEach { device ->
+            devices.forEach { device ->
                 echo("\uD83D\uDCF1 Execute sync for ${device.serial}")
 
                 var success = true
-                animationFlags.onEach { flag ->
+                animationFlags.forEach { flag ->
                     adb.execute(
                         request = ShellCommandRequest("settings put global $flag $targetScale"), serial = device.serial
                     ).errorOutput.trim().takeIf { it.isNotBlank() }?.let {

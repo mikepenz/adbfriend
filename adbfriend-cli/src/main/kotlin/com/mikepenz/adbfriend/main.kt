@@ -6,6 +6,7 @@ import com.github.ajalt.clikt.core.*
 import com.github.ajalt.clikt.parameters.options.*
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.adbfriend.subcommands.*
+import com.mikepenz.adbfriend.subcommands.mcp.expandPathLists
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import java.util.logging.Level
@@ -31,7 +32,7 @@ class AdbFriend : CliktCommand(name = "adbfriend") {
             echo()
             echo("\uD83D\uDCDA Used libraries:")
             echo()
-            libraries.libraries.onEach {
+            libraries.libraries.forEach {
                 echo("  ${it.name} [${it.artifactVersion}] - ${it.licenses.joinToString { lic -> lic.name }}")
             }
 
@@ -44,4 +45,4 @@ class AdbFriend : CliktCommand(name = "adbfriend") {
     }
 }
 
-fun main(args: Array<String>) = AdbFriend().subcommands(Sync(), Test(), Uninstall(), Packages(), Tools(), Mcp()).main(args)
+fun main(args: Array<String>) = AdbFriend().subcommands(Sync(), Test(), Uninstall(), Packages(), Tools(), Mcp()).main(expandPathLists(args.toList()))

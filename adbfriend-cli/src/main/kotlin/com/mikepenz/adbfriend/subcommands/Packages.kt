@@ -6,6 +6,7 @@ import com.github.ajalt.clikt.parameters.options.help
 import com.github.ajalt.clikt.parameters.options.option
 import com.malinskiy.adam.request.device.Device
 import com.malinskiy.adam.request.shell.v2.ShellCommandRequest
+import com.mikepenz.adbfriend.extensions.shellQuote
 import com.mikepenz.adbfriend.model.Package
 import kotlin.system.exitProcess
 
@@ -31,9 +32,9 @@ class Packages : AdbPackagesCommand("packages") {
     override suspend fun runForPackages(device: Device, packages: List<Package>) {
         if (immersiveFull) {
             var success = true
-            packages.onEach { p ->
+            packages.forEach { p ->
                 adb.execute(
-                    request = ShellCommandRequest("settings put global policy_control immersive.full=${p.packageName}"), serial = device.serial
+                    request = ShellCommandRequest("settings put global policy_control immersive.full=${p.packageName.shellQuote()}"), serial = device.serial
                 ).errorOutput.trim().takeIf { it.isNotBlank() }?.let {
                     success = false
                     completeSuccess = false
@@ -45,9 +46,9 @@ class Packages : AdbPackagesCommand("packages") {
 
         if (clear) {
             var success = true
-            packages.onEach { p ->
+            packages.forEach { p ->
                 adb.execute(
-                    request = ShellCommandRequest("pm clear ${p.packageName}"), serial = device.serial
+                    request = ShellCommandRequest("pm clear ${p.packageName.shellQuote()}"), serial = device.serial
                 ).errorOutput.trim().takeIf { it.isNotBlank() }?.let {
                     success = false
                     completeSuccess = false
@@ -59,9 +60,9 @@ class Packages : AdbPackagesCommand("packages") {
 
         if (forceStop) {
             var success = true
-            packages.onEach { p ->
+            packages.forEach { p ->
                 adb.execute(
-                    request = ShellCommandRequest("am force-stop ${p.packageName}"), serial = device.serial
+                    request = ShellCommandRequest("am force-stop ${p.packageName.shellQuote()}"), serial = device.serial
                 ).errorOutput.trim().takeIf { it.isNotBlank() }?.let {
                     success = false
                     completeSuccess = false

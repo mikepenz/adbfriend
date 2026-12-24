@@ -4,8 +4,31 @@ import com.malinskiy.adam.AndroidDebugBridgeClient
 import com.malinskiy.adam.request.Feature
 import com.malinskiy.adam.request.shell.v2.ShellCommandRequest
 import com.malinskiy.adam.request.sync.v2.ListFileRequest
-import com.mikepenz.adbfriend.extensions.escapeForSync
+import com.malinskiy.adam.request.sync.v2.PushFileRequest
+import com.mikepenz.adbfriend.extensions.shellQuote
 import com.mikepenz.adbfriend.subcommands.mcp.exception.ToolException
+import com.mikepenz.adbfriend.utils.withResettableTimeoutOrNull
+import java.io.File
+
+private const val PUSH_IDLE_TIMEOUT_MS = 10_000L
+
+/**
+ * Pushes [local] to the device, and returns once the device has confirmed the file.
+ *
+ * The transfer only advances while its progress is read. adam doesn't understand the reply to a failed push
+ * and never finishes it, so give up once there is no more progress.
+ */
+internal suspend fun AndroidDebugBridgeClient.pushFile(serial: String, local: File, remotePath: String) {
+    withResettableTimeoutOrNull(PUSH_IDLE_TIMEOUT_MS) {
+        val progress = execute(
+            PushFileRequest(local, remotePath, listOf(Feature.LS_V2, Feature.STAT_V2, Feature.SENDRECV_V2), mode = "0644"),
+            scope = this,
+            serial = serial
+        )
+        @Suppress("unused")
+        for (percentage in progress) reset()
+    } ?: throw ToolException("The device did not confirm the file transfer to '$remotePath'.")
+}
 
 
 /**
@@ -26,7 +49,7 @@ suspend fun AndroidDebugBridgeClient.findFilesOnDevice(
 ): List<String> {
     val adb = this
     // Build the find command
-    val findCommand = StringBuilder("find \"${path.escapeForSync()}\"")
+    val findCommand = StringBuilder("find ${path.shellQuote()}")
     if (!recursive) {
         findCommand.append(" -maxdepth 1")
     }
@@ -34,7 +57,7 @@ suspend fun AndroidDebugBridgeClient.findFilesOnDevice(
     // Add name pattern to the find command if provided
     // For the find command, we need to use -name with the pattern
     // We'll use -iname for case-insensitive matching
-    findCommand.append(" \\( -iname \"$pattern\" \\)")
+    findCommand.append(" \\( -iname ${pattern.shellQuote()} \\)")
     // Still include both files and directories that match the pattern
     findCommand.append(" -a \\( -type f -o -type d \\)")
 

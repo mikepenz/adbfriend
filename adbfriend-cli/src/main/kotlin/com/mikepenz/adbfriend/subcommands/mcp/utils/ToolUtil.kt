@@ -36,6 +36,21 @@ fun createTool(
     }
 }
 
+/** Whether a call with these arguments stays within [serials]. Calls which don't name a device do. */
+internal fun isSerialAllowed(arguments: JsonObject?, serials: List<String>): Boolean {
+    val serial = (arguments?.get("serial") as? JsonPrimitive)?.contentOrNull
+    return serial == null || serial in serials
+}
+
+/** Rejects calls for any device outside of [serials], which is what `--serials` restricts the server to. */
+internal fun RegisteredTool.restrictedTo(serials: List<String>): RegisteredTool = RegisteredTool(tool) { request ->
+    if (isSerialAllowed(request.arguments, serials)) {
+        handler(request)
+    } else {
+        "This server is restricted to these devices: ${serials.joinToString()}".asStructuredResponse()
+    }
+}
+
 fun JsonObject.asStructuredResponse(): CallToolResult {
     return CallToolResult(
         structuredContent = this,

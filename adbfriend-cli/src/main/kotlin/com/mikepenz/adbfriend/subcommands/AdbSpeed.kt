@@ -35,7 +35,7 @@ class AdbSpeed : AdbCommand() {
                 }
                 val usbInformation = usbProtocolParser(proc.inputReader().readText())
 
-                devices.onEach { device ->
+                devices.forEach { device ->
                     val deviceModel = adb.fetchModel(device) {
                         echo(it)
                     }

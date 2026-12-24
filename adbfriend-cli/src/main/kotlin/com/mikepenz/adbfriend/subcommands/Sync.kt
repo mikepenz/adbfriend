@@ -13,8 +13,7 @@ import com.malinskiy.adam.request.shell.v2.ShellCommandRequest
 import com.malinskiy.adam.request.shell.v2.ShellCommandResult
 import com.malinskiy.adam.request.sync.v2.ListFileRequest
 import com.malinskiy.adam.request.sync.v2.PushFileRequest
-import com.mikepenz.adbfriend.extensions.escapeForMD5
-import com.mikepenz.adbfriend.extensions.escapeForSync
+import com.mikepenz.adbfriend.extensions.shellQuote
 import com.mikepenz.adbfriend.utils.md5
 import com.mikepenz.adbfriend.utils.retry
 import com.mikepenz.adbfriend.utils.withResettableTimeoutOrNull
@@ -100,8 +99,8 @@ class Sync : AdbCommand() {
         // val directChild = prefix + PARENT + DIRECT
         val indirectChild = prefix.replace(DIRECT, INDIRECT) + PARENT + DIRECT
 
-        localFiles.onEach { (localName, localFile) ->
-            val fullRemotePath = remote join localName.replace("$", "\$")
+        localFiles.forEach { (localName, localFile) ->
+            val fullRemotePath = remote join localName
             val result = if (localFile.isDirectory) {
                 device.compare(localFile.name, fullRemotePath, localFile.mapped(), level + 1, indirectChild)
             } else if (remoteFiles.containsKey(localName)) {
@@ -128,7 +127,7 @@ class Sync : AdbCommand() {
             }
             allSuccessful = allSuccessful && result
         }
-        remoteFiles.onEach { (name, _) ->
+        remoteFiles.forEach { (name, _) ->
             val fullRemotePath = remote join name
             if (!excludes.contains(name) && !localFiles.containsKey(name)) {
                 // file remote, but not local, remove...
@@ -157,7 +156,7 @@ class Sync : AdbCommand() {
                     val channel = adb.execute(
                         PushFileRequest(
                             local = localFile,
-                            remotePath = remote.escapeForSync(),
+                            remotePath = remote,
                             listOf(Feature.LS_V2, Feature.STAT_V2, Feature.SENDRECV_V2),
                             mode = "0644"
                         ),
@@ -193,13 +192,13 @@ class Sync : AdbCommand() {
     private fun Device.deleteFile(remote: String): Unit = runBlocking {
         if (config.dryRun) return@runBlocking
         val device = this@deleteFile
-        adb.execute(request = ShellCommandRequest("rm \"${remote.escapeForSync()}\""), serial = device.serial)
+        adb.execute(request = ShellCommandRequest("rm ${remote.shellQuote()}"), serial = device.serial)
     }
 
     private fun Device.compareMd5(localFile: File, remote: String): Boolean = runBlocking {
         // get md5 of file (only if file size was equal)
         val device = this@compareMd5
-        val response: ShellCommandResult = adb.execute(request = ShellCommandRequest("md5sum \"${remote.escapeForMD5()}\""), serial = device.serial)
+        val response: ShellCommandResult = adb.execute(request = ShellCommandRequest("md5sum ${remote.shellQuote()}"), serial = device.serial)
         val parts = response.output.split("  ")
         return@runBlocking if (parts.size == 2) {
             localFile.md5() == parts[0]
